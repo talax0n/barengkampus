@@ -55,6 +55,12 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (Auth::user()->isSuspended()) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages(['email' => 'Your account is suspended. Contact the admin.']);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

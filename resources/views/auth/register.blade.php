@@ -1,52 +1,66 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <h1 class="page-title">Create your account</h1>
+    <p class="mt-1 text-sm text-slate-500">Only students with a <span class="font-medium text-slate-700">&#64;{{ config('campus.email_domain') }}</span> email can join.</p>
+
+    <form method="POST" action="{{ route('register') }}" class="mt-8 space-y-5">
         @csrf
-
-        <!-- Name -->
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+            <x-input-label for="name" value="Full name" />
+            <x-text-input id="name" name="name" :value="old('name')" required autofocus autocomplete="name" />
+            <x-input-error :messages="$errors->get('name')" />
         </div>
-
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        <div>
+            <x-input-label for="email" value="Campus email" />
+            <x-text-input id="email" type="email" name="email" :value="old('email')" required autocomplete="username" placeholder="firstname.lastname@{{ config('campus.email_domain') }}" />
+            <x-input-error :messages="$errors->get('email')" />
         </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+                <x-input-label for="nim" value="NIM" />
+                <x-text-input id="nim" name="nim" inputmode="numeric" :value="old('nim')" required />
+                <x-input-error :messages="$errors->get('nim')" />
+            </div>
+            <div>
+                <x-input-label for="phone" value="WhatsApp number" />
+                <x-text-input id="phone" name="phone" inputmode="tel" :value="old('phone')" required placeholder="08xxxxxxxxxx" />
+                <x-input-error :messages="$errors->get('phone')" />
+            </div>
         </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        <div>
+            <x-input-label for="faculty_id" value="Faculty / School" />
+            <select id="faculty_id" name="faculty_id" class="input" required>
+                <option value="">Choose…</option>
+                @foreach ($faculties as $faculty)
+                    <option value="{{ $faculty->id }}" @selected(old('faculty_id') == $faculty->id)>{{ $faculty->name }}</option>
+                @endforeach
+            </select>
+            <x-input-error :messages="$errors->get('faculty_id')" />
         </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
+        <fieldset>
+            <legend class="label">Gender</legend>
+            <div class="grid grid-cols-2 gap-3">
+                @foreach (['female' => 'Female', 'male' => 'Male'] as $value => $label)
+                    <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-300 px-4 py-2.5 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+                        <input type="radio" name="gender" value="{{ $value }}" class="text-brand-700 focus:ring-brand-500" @checked(old('gender') === $value) required>
+                        {{ $label }}
+                    </label>
+                @endforeach
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">Used for women-only rides. Only an admin can change it later.</p>
+            <x-input-error :messages="$errors->get('gender')" />
+        </fieldset>
+        <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+                <x-input-label for="password" value="Password" />
+                <x-text-input id="password" type="password" name="password" required autocomplete="new-password" />
+                <x-input-error :messages="$errors->get('password')" />
+            </div>
+            <div>
+                <x-input-label for="password_confirmation" value="Confirm password" />
+                <x-text-input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" />
+            </div>
         </div>
+        <x-primary-button class="w-full">Create account</x-primary-button>
+        <p class="text-center text-sm text-slate-500">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-brand-700 hover:underline">Log in</a></p>
     </form>
 </x-guest-layout>

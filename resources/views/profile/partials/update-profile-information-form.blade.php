@@ -47,6 +47,18 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="phone" value="WhatsApp number" />
+            <x-text-input id="phone" name="phone" type="text" :value="old('phone', $user->phone)" required />
+            <x-input-error :messages="$errors->get('phone')" />
+        </div>
+
+        <dl class="grid grid-cols-3 gap-4 rounded-xl bg-slate-50 p-4 text-sm">
+            <div><dt class="text-slate-500">NIM</dt><dd class="font-medium">{{ $user->nim }}</dd></div>
+            <div><dt class="text-slate-500">Gender</dt><dd class="font-medium">{{ $user->gender->label() }}</dd></div>
+            <div><dt class="text-slate-500">Faculty</dt><dd class="font-medium">{{ $user->faculty?->name }}</dd></div>
+        </dl>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 
