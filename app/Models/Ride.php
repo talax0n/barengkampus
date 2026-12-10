@@ -58,4 +58,14 @@ class Ride extends Model
     {
         return $this->requests()->where('status', RequestStatus::Accepted);
     }
+
+    public function seatsLeft(): int
+    {
+        return max(0, $this->seats_offered - $this->acceptedRequests()->count());
+    }
+
+    public function routeLabel(): string
+    {
+        return $this->direction === Direction::ToCampus ? "{$this->area_label} → Campus" : "Campus → {$this->area_label}";
+    }
 }

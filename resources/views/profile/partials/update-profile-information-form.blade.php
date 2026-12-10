@@ -53,6 +53,15 @@
             <x-input-error :messages="$errors->get('phone')" />
         </div>
 
+        <div>
+            <x-input-label value="Home pin" />
+            <p class="mb-2 text-xs text-slate-500">Optional. Used as your default pin when searching. Only you can see it.</p>
+            <input type="hidden" id="home_lat" name="home_lat" value="{{ old('home_lat', $user->home_lat) }}">
+            <input type="hidden" id="home_lng" name="home_lng" value="{{ old('home_lng', $user->home_lng) }}">
+            <x-pin-map editable lat-input="home_lat" lng-input="home_lng" height="h-56" />
+            <x-input-error :messages="$errors->get('home_lat')" />
+        </div>
+
         <dl class="grid grid-cols-3 gap-4 rounded-xl bg-slate-50 p-4 text-sm">
             <div><dt class="text-slate-500">NIM</dt><dd class="font-medium">{{ $user->nim }}</dd></div>
             <div><dt class="text-slate-500">Gender</dt><dd class="font-medium">{{ $user->gender->label() }}</dd></div>

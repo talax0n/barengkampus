@@ -5,6 +5,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DriverApplicationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RideController;
+use App\Http\Controllers\RideSearchController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,7 +13,7 @@ Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
     Route::view('/dashboard', 'dashboard')->name('dashboard');
-    Route::view('/rides/search', 'dashboard')->name('rides.search');
+    Route::get('/rides/search', RideSearchController::class)->name('rides.search');
 
     Route::get('/driver/apply', [DriverApplicationController::class, 'create'])->name('driver.apply');
     Route::post('/driver/apply', [DriverApplicationController::class, 'store']);

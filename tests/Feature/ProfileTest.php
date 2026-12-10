@@ -98,4 +98,18 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_home_pin_is_saved_and_used_by_search(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name, 'email' => $user->email, 'phone' => '081234567890',
+            'home_lat' => -6.25, 'home_lng' => 106.62,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(-6.25, $user->fresh()->home_lat);
+        $this->actingAs($user)->get('/profile')->assertSee('data-pin-map', false);
+        $this->actingAs($user->fresh())->get('/rides/search')->assertDontSee('Drop a pin on the map');
+    }
 }
