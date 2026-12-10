@@ -57,6 +57,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Ride::class, 'driver_id');
     }
 
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(RideSchedule::class, 'driver_id');
+    }
+
     public function rideRequests(): HasMany
     {
         return $this->hasMany(RideRequest::class, 'passenger_id');

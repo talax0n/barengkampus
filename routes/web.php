@@ -11,6 +11,7 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RideController;
 use App\Http\Controllers\RideLifecycleController;
 use App\Http\Controllers\RideRequestController;
+use App\Http\Controllers\RideScheduleController;
 use App\Http\Controllers\RideSearchController;
 use App\Http\Controllers\TripController;
 use App\Http\Controllers\VehicleController;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
         Route::get('/rides/create', [RideController::class, 'create'])->name('rides.create');
         Route::post('/rides', [RideController::class, 'store'])->name('rides.store');
         Route::get('/my/rides', [RideController::class, 'mine'])->name('rides.mine');
+        Route::get('/schedules', [RideScheduleController::class, 'index'])->name('schedules.index');
+        Route::post('/schedules', [RideScheduleController::class, 'store'])->name('schedules.store');
+        Route::post('/schedules/{schedule}/toggle', [RideScheduleController::class, 'toggle'])->name('schedules.toggle');
     });
     Route::get('/rides/{ride}', [RideController::class, 'show'])->whereNumber('ride')->name('rides.show');
     Route::post('/rides/{ride}/requests', [RideRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
