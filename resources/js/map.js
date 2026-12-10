@@ -1,6 +1,12 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+const textTooltip = (text) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    return span;
+};
+
 const pinIcon = (color, label = '') => L.divIcon({
     className: '',
     iconSize: [28, 28],
@@ -24,7 +30,7 @@ function initPinMap(el) {
     }).addTo(map);
 
     L.marker([campus.lat, campus.lng], { icon: pinIcon('#0f172a', 'C'), title: campus.name })
-        .addTo(map).bindTooltip(campus.name, { direction: 'top', offset: [0, -26] });
+        .addTo(map).bindTooltip(textTooltip(campus.name), { direction: 'top', offset: [0, -26] });
 
     const bounds = [[campus.lat, campus.lng]];
     let pin = null;
@@ -51,7 +57,7 @@ function initPinMap(el) {
 
     JSON.parse(el.dataset.markers || '[]').forEach((m) => {
         const marker = L.marker([m.lat, m.lng], { icon: pinIcon('#0284c7', m.badge ?? '') }).addTo(map);
-        if (m.label) marker.bindTooltip(m.label, { direction: 'top', offset: [0, -26] });
+        if (m.label) marker.bindTooltip(textTooltip(m.label), { direction: 'top', offset: [0, -26] });
         if (m.url) marker.on('click', () => { window.location.href = m.url; });
         bounds.push([m.lat, m.lng]);
     });

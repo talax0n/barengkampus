@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use App\Enums\RequestStatus;
 use App\Enums\RideStatus;
+use App\Enums\VerificationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,6 +78,17 @@ class Ride extends Model
         return $this->direction === Direction::ToCampus ? "{$this->area_label} → Campus" : "Campus → {$this->area_label}";
     }
 
+    /** Who may see this ride outside search: women-only and block rules. Search applies the same rules in SQL. */
+    public function isVisibleTo(User $viewer): bool
+    {
+        if ($viewer->isAdmin() || $viewer->id === $this->driver_id) {
+            return true;
+        }
+
+        return (! $this->women_only || $viewer->isFemale())
+            && ! in_array($this->driver_id, $viewer->blockedIdsBothWays(), true);
+    }
+
     public function isActive(): bool
     {
         return in_array($this->status, [RideStatus::Open, RideStatus::Full, RideStatus::InProgress], true);
@@ -89,7 +101,8 @@ class Ride extends Model
             $ride->ensure($ride->status === RideStatus::Open, 'This ride is not taking requests.');
             $ride->ensure($ride->departure_at->isFuture(), 'This ride has already left.');
             $ride->ensure(! $ride->women_only || $passenger->isFemale(), 'This ride is for female students only.');
-            $ride->ensure(! in_array($ride->driver_id, $passenger->blockedIdsBothWays(), true), 'You cannot request this ride.');
+            $ride->ensure($ride->isVisibleTo($passenger), 'You cannot request this ride.');
+            $ride->ensure(! $ride->driver->isSuspended() && $ride->vehicle->status === VerificationStatus::Approved, 'This ride is no longer available.');
             $ride->ensure(! $ride->requests()->where('passenger_id', $passenger->id)
                 ->whereIn('status', [RequestStatus::Pending, RequestStatus::Accepted])->exists(), 'You already have a request on this ride.');
             $ride->ensure(Geo::km($ride->lat, $ride->lng, $lat, $lng) <= config('rideshare.match_radius_km'),
@@ -143,7 +156,7 @@ class Ride extends Model
             $ride->ensure(in_array($request->status, [RequestStatus::Pending, RequestStatus::Accepted], true), 'This request is already closed.');
             $ride->ensure(in_array($ride->status, [RideStatus::Open, RideStatus::Full], true), 'The ride has already started.');
             $request->update(['status' => RequestStatus::Cancelled]);
-            if ($ride->status === RideStatus::Full) {
+            if ($ride->status === RideStatus::Full && $ride->seatsLeft() > 0) {
                 $ride->update(['status' => RideStatus::Open]);
             }
         });

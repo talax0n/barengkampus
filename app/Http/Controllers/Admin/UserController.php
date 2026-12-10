@@ -30,9 +30,9 @@ class UserController extends Controller
         if ($user->id === $request->user()->id) {
             throw ValidationException::withMessages(['user' => 'You cannot suspend yourself.']);
         }
-        $user->forceFill(['suspended_at' => now()])->save();
+        $user->suspend();
 
-        return back()->with('status', "{$user->name} suspended.");
+        return back()->with('status', "{$user->name} suspended. Their upcoming rides were cancelled.");
     }
 
     public function unsuspend(User $user): RedirectResponse

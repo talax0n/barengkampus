@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\VerificationStatus;
 use App\Http\Requests\StoreVehicleRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,14 +25,17 @@ class DriverApplicationController extends Controller
         ]);
         $user = $request->user();
 
-        if ($user->driverProfile) {
+        if ($user->driverProfile && $user->driverProfile->status !== VerificationStatus::Rejected) {
             throw ValidationException::withMessages(['sim' => 'You already applied. Check the status below.']);
         }
 
         DB::transaction(function () use ($request, $user) {
-            $user->driverProfile()->create([
+            $user->driverProfile()->updateOrCreate([], [
                 'sim_path' => $request->file('sim')->store('documents', 'local'),
                 'ktm_path' => $request->file('ktm')->store('documents', 'local'),
+                'status' => VerificationStatus::Pending,
+                'admin_note' => null,
+                'reviewed_at' => null,
             ]);
             $user->vehicles()->create($request->vehicleAttributes());
         });

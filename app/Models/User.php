@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Gender;
+use App\Enums\RideStatus;
 use App\Enums\Role;
 use App\Enums\VerificationStatus;
 use Database\Factories\UserFactory;
@@ -85,6 +86,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isFemale(): bool
     {
         return $this->gender === Gender::Female;
+    }
+
+    /** Suspends the account and cancels rides it was driving that have not started, so passengers are told. */
+    public function suspend(): void
+    {
+        $this->forceFill(['suspended_at' => now()])->save();
+        $this->ridesAsDriver()->whereIn('status', [RideStatus::Open, RideStatus::Full])->get()->each->cancel();
     }
 
     public function isSuspended(): bool

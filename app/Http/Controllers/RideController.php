@@ -43,7 +43,7 @@ class RideController extends Controller
     {
         $ride->load(['driver.faculty', 'vehicle', 'requests.passenger']);
         $viewer = $request->user();
-        abort_if($ride->women_only && ! $viewer->isFemale() && $viewer->id !== $ride->driver_id && ! $viewer->isAdmin(), 404);
+        abort_unless($ride->isVisibleTo($viewer), 404);
 
         return view('rides.show', [
             'ride' => $ride,

@@ -28,7 +28,7 @@ class ReportController extends Controller
         ]);
         $report->update(['status' => $data['status'], 'admin_note' => $data['admin_note'] ?? null]);
         if ($data['status'] === ReportStatus::Actioned->value && $request->boolean('suspend')) {
-            $report->reported->forceFill(['suspended_at' => now()])->save();
+            $report->reported->suspend();
         }
 
         return back()->with('status', 'Report '.$data['status'].'.');

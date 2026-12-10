@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-2xl">
         <x-page-header title="Become a driver" subtitle="Offer empty seats on your commute and split fuel costs. An admin checks your documents first." />
 
-        @if ($profile)
+        @if ($profile && $profile->status->value !== 'rejected')
             <div class="card p-6">
                 <div class="flex items-center justify-between">
                     <h2 class="font-semibold text-slate-900">Your application</h2>
@@ -19,6 +19,9 @@
                 @endif
             </div>
         @else
+            @if ($profile)
+                <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Your last application was rejected: {{ $profile->admin_note }}. Fix it and apply again.</div>
+            @endif
             <form method="POST" action="{{ route('driver.apply') }}" enctype="multipart/form-data" class="card space-y-8 p-6">
                 @csrf
                 <section class="space-y-5">
