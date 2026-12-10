@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FinalReviewFixesTest extends TestCase
@@ -64,7 +63,6 @@ class FinalReviewFixesTest extends TestCase
 
     public function test_rejected_applicant_can_apply_again(): void
     {
-        Storage::fake('local');
         $user = User::factory()->create();
         DriverProfile::factory()->for($user)->create(['status' => VerificationStatus::Rejected, 'admin_note' => 'Blurry SIM']);
 

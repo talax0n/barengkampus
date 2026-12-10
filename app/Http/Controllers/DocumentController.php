@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Document;
 use App\Models\DriverProfile;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class DocumentController extends Controller
 {
-    public function show(Request $request, string $type, int $id): StreamedResponse
+    public function show(Request $request, string $type, int $id): Response
     {
         [$ownerId, $path] = match ($type) {
             'sim', 'ktm' => (fn ($p) => [$p->user_id, $p->{$type.'_path'}])(DriverProfile::findOrFail($id)),
@@ -20,6 +20,6 @@ class DocumentController extends Controller
 
         abort_unless($request->user()->id === $ownerId || $request->user()->isAdmin(), 403);
 
-        return Storage::disk('local')->response($path);
+        return Document::findOrFail($path)->toResponse();
     }
 }

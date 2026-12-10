@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\VehicleType;
 use App\Enums\VerificationStatus;
+use App\Models\Document;
 use App\Models\DriverProfile;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -11,7 +12,6 @@ use App\Notifications\DriverApplicationDecided;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DriverApplicationTest extends TestCase
@@ -34,7 +34,6 @@ class DriverApplicationTest extends TestCase
 
     public function test_student_applies_with_sim_ktm_and_first_vehicle(): void
     {
-        Storage::fake('local');
         $user = User::factory()->create();
 
         $this->actingAs($user)->post('/driver/apply', $this->application())->assertRedirect();
@@ -43,12 +42,13 @@ class DriverApplicationTest extends TestCase
         $this->assertSame(VerificationStatus::Pending, $profile->status);
         $vehicle = $user->vehicles()->first();
         $this->assertSame(VerificationStatus::Pending, $vehicle->status);
-        Storage::disk('local')->assertExists([$profile->sim_path, $profile->ktm_path, $vehicle->stnk_path]);
+        foreach ([$profile->sim_path, $profile->ktm_path, $vehicle->stnk_path] as $path) {
+            $this->assertDatabaseHas('documents', ['path' => $path]);
+        }
     }
 
     public function test_cannot_apply_twice(): void
     {
-        Storage::fake('local');
         $user = User::factory()->create();
         DriverProfile::factory()->pending()->for($user)->create();
 
@@ -91,12 +91,11 @@ class DriverApplicationTest extends TestCase
 
     public function test_owner_and_admin_can_view_document_others_get_403(): void
     {
-        Storage::fake('local');
         $owner = User::factory()->create();
-        Storage::disk('local')->put('documents/sim-x.jpg', 'img');
+        Document::put('documents/sim-x.jpg', 'image/jpeg', 'img');
         $profile = DriverProfile::factory()->for($owner)->create(['sim_path' => 'documents/sim-x.jpg']);
 
-        $this->actingAs($owner)->get("/documents/sim/{$profile->id}")->assertOk();
+        $this->actingAs($owner)->get("/documents/sim/{$profile->id}")->assertOk()->assertContent('img')->assertHeader('Content-Type', 'image/jpeg');
         $this->actingAs(User::factory()->admin()->create())->get("/documents/sim/{$profile->id}")->assertOk();
         $this->actingAs(User::factory()->create())->get("/documents/sim/{$profile->id}")->assertForbidden();
     }
@@ -111,7 +110,6 @@ class DriverApplicationTest extends TestCase
 
     public function test_motor_seats_forced_to_2_and_car_max_8(): void
     {
-        Storage::fake('local');
         $user = User::factory()->approvedDriver()->create();
 
         $this->actingAs($user)->post('/vehicles', [
@@ -126,7 +124,6 @@ class DriverApplicationTest extends TestCase
 
     public function test_vehicle_added_later_starts_pending(): void
     {
-        Storage::fake('local');
         $user = User::factory()->approvedDriver()->create();
 
         $this->actingAs($user)->post('/vehicles', [
@@ -138,7 +135,6 @@ class DriverApplicationTest extends TestCase
 
     public function test_upload_must_be_image_or_pdf(): void
     {
-        Storage::fake('local');
 
         $this->actingAs(User::factory()->create())
             ->post('/driver/apply', $this->application(['sim' => UploadedFile::fake()->create('x.exe', 10)]))

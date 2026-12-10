@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\VerificationStatus;
 use App\Http\Requests\StoreVehicleRequest;
+use App\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +32,8 @@ class DriverApplicationController extends Controller
 
         DB::transaction(function () use ($request, $user) {
             $user->driverProfile()->updateOrCreate([], [
-                'sim_path' => $request->file('sim')->store('documents', 'local'),
-                'ktm_path' => $request->file('ktm')->store('documents', 'local'),
+                'sim_path' => Document::storeUpload($request->file('sim')),
+                'ktm_path' => Document::storeUpload($request->file('ktm')),
                 'status' => VerificationStatus::Pending,
                 'admin_note' => null,
                 'reviewed_at' => null,

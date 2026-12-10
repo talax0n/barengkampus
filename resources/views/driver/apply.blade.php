@@ -33,7 +33,7 @@
                             <x-input-error :messages="$errors->get($field)" />
                         </div>
                     @endforeach
-                    <p class="text-xs text-slate-500">Files are private. Only you and campus admins can see them. JPG, PNG or PDF, max 4 MB.</p>
+                    <p class="text-xs text-slate-500">Files are private. Only you and campus admins can see them. JPG, PNG or PDF, max 1.2 MB each.</p>
                 </section>
                 <section class="space-y-5 border-t border-slate-200 pt-8">
                     <h2 class="font-semibold text-slate-900">2. Your vehicle</h2>

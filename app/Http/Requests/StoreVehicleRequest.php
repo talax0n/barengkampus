@@ -3,12 +3,13 @@
 namespace App\Http\Requests;
 
 use App\Enums\VehicleType;
+use App\Models\Document;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreVehicleRequest extends FormRequest
 {
-    public const DOCUMENT_RULES = ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'];
+    public const DOCUMENT_RULES = ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:1200'];
 
     public function rules(): array
     {
@@ -33,7 +34,7 @@ class StoreVehicleRequest extends FormRequest
             'model' => $this->input('model'),
             'color' => $this->input('color'),
             'seats' => $type === VehicleType::Motor ? 2 : (int) $this->input('seats'),
-            'stnk_path' => $this->file('stnk')->store('documents', 'local'),
+            'stnk_path' => Document::storeUpload($this->file('stnk')),
         ];
     }
 }

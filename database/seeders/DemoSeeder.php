@@ -10,6 +10,7 @@ use App\Enums\RideStatus;
 use App\Enums\Role;
 use App\Enums\VehicleType;
 use App\Enums\VerificationStatus;
+use App\Models\Document;
 use App\Models\Faculty;
 use App\Models\Report;
 use App\Models\Ride;
@@ -22,7 +23,6 @@ use Faker\Factory as Faker;
 use Faker\Generator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 
 class DemoSeeder extends Seeder
 {
@@ -212,7 +212,7 @@ class DemoSeeder extends Seeder
     private function writePlaceholderDocuments(): void
     {
         foreach (['sim' => 'SIM C', 'ktm' => 'KTM BINUS', 'stnk' => 'STNK'] as $file => $label) {
-            Storage::disk('local')->put("documents/demo-$file.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" rx="16" fill="#f1f5f9"/><text x="240" y="160" font-family="sans-serif" font-size="32" text-anchor="middle" fill="#475569">'.$label.' (demo)</text></svg>');
+            Document::put("documents/demo-$file.svg", 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" rx="16" fill="#f1f5f9"/><text x="240" y="160" font-family="sans-serif" font-size="32" text-anchor="middle" fill="#475569">'.$label.' (demo)</text></svg>');
         }
     }
 }
