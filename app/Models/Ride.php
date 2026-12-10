@@ -3,6 +3,11 @@
 namespace App\Models;
 
 use App\Enums\Direction;
+use App\Exceptions\RideRuleViolation;
+use App\Support\Geo;
+use App\Support\Impact;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use App\Enums\RequestStatus;
 use App\Enums\RideStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,5 +72,129 @@ class Ride extends Model
     public function routeLabel(): string
     {
         return $this->direction === Direction::ToCampus ? "{$this->area_label} → Campus" : "Campus → {$this->area_label}";
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, [RideStatus::Open, RideStatus::Full, RideStatus::InProgress], true);
+    }
+
+    public function requestSeat(User $passenger, float $lat, float $lng, ?string $note): RideRequest
+    {
+        return $this->locked(function (Ride $ride) use ($passenger, $lat, $lng, $note) {
+            $ride->ensure($passenger->id !== $ride->driver_id, 'You cannot request a seat on your own ride.');
+            $ride->ensure($ride->status === RideStatus::Open, 'This ride is not taking requests.');
+            $ride->ensure($ride->departure_at->isFuture(), 'This ride has already left.');
+            $ride->ensure(! $ride->women_only || $passenger->isFemale(), 'This ride is for female students only.');
+            $ride->ensure(! in_array($ride->driver_id, $passenger->blockedIdsBothWays(), true), 'You cannot request this ride.');
+            $ride->ensure(! $ride->requests()->where('passenger_id', $passenger->id)
+                ->whereIn('status', [RequestStatus::Pending, RequestStatus::Accepted])->exists(), 'You already have a request on this ride.');
+            $ride->ensure(Geo::km($ride->lat, $ride->lng, $lat, $lng) <= config('rideshare.match_radius_km'),
+                'Your pin is too far from this ride\'s start point.');
+
+            return $ride->requests()->create([
+                'passenger_id' => $passenger->id,
+                'lat' => $lat,
+                'lng' => $lng,
+                'distance_km' => Geo::kmToCampus($lat, $lng),
+                'note' => $note,
+            ]);
+        });
+    }
+
+    public function accept(RideRequest $request): void
+    {
+        $this->locked(function (Ride $ride) use ($request) {
+            $request = $ride->requests()->lockForUpdate()->findOrFail($request->id);
+            $ride->ensure($request->status === RequestStatus::Pending, 'This request is no longer pending.');
+            $ride->ensure($ride->status === RideStatus::Open && $ride->seatsLeft() > 0, 'No seats left on this ride.');
+            $request->update(['status' => RequestStatus::Accepted]);
+            if ($ride->seatsLeft() === 0) {
+                $ride->update(['status' => RideStatus::Full]);
+            }
+        });
+    }
+
+    public function reject(RideRequest $request): void
+    {
+        $this->locked(function (Ride $ride) use ($request) {
+            $request = $ride->requests()->lockForUpdate()->findOrFail($request->id);
+            $ride->ensure($request->status === RequestStatus::Pending, 'This request is no longer pending.');
+            $request->update(['status' => RequestStatus::Rejected]);
+        });
+    }
+
+    public function cancelRequest(RideRequest $request): void
+    {
+        $this->locked(function (Ride $ride) use ($request) {
+            $request = $ride->requests()->lockForUpdate()->findOrFail($request->id);
+            $ride->ensure(in_array($request->status, [RequestStatus::Pending, RequestStatus::Accepted], true), 'This request is already closed.');
+            $ride->ensure(in_array($ride->status, [RideStatus::Open, RideStatus::Full], true), 'The ride has already started.');
+            $request->update(['status' => RequestStatus::Cancelled]);
+            if ($ride->status === RideStatus::Full) {
+                $ride->update(['status' => RideStatus::Open]);
+            }
+        });
+    }
+
+    /** @return Collection<int, RideRequest> requests that were cancelled by this */
+    public function cancel(): Collection
+    {
+        return $this->locked(function (Ride $ride) {
+            $ride->ensure(in_array($ride->status, [RideStatus::Open, RideStatus::Full], true), 'Only rides that have not started can be cancelled.');
+            $affected = $ride->requests()->whereIn('status', [RequestStatus::Pending, RequestStatus::Accepted])->get();
+            $ride->requests()->whereIn('id', $affected->pluck('id'))->update(['status' => RequestStatus::Cancelled]);
+            $ride->update(['status' => RideStatus::Cancelled]);
+
+            return $affected;
+        });
+    }
+
+    public function start(): void
+    {
+        $this->locked(function (Ride $ride) {
+            $ride->ensure(in_array($ride->status, [RideStatus::Open, RideStatus::Full], true), 'This ride cannot be started.');
+            $opensAt = $ride->departure_at->copy()->subMinutes(config('rideshare.start_window_minutes'));
+            $ride->ensure(now()->gte($opensAt), 'You can start the ride from '.$opensAt->format('H:i').'.');
+            $ride->requests()->where('status', RequestStatus::Pending)->update(['status' => RequestStatus::Rejected]);
+            $ride->update(['status' => RideStatus::InProgress]);
+        });
+    }
+
+    /** @return Collection<int, Trip> */
+    public function complete(): Collection
+    {
+        return $this->locked(function (Ride $ride) {
+            $ride->ensure($ride->status === RideStatus::InProgress, 'Start the ride before completing it.');
+            $type = $ride->vehicle->type;
+            $trips = $ride->acceptedRequests()->get()->map(fn (RideRequest $r) => $ride->trips()->firstOrCreate(
+                ['passenger_id' => $r->passenger_id],
+                [
+                    'distance_km' => $r->distance_km,
+                    'co2_saved_kg' => Impact::co2SavedKg($type, $r->distance_km),
+                    'money_saved_rp' => Impact::moneySaved($r->distance_km, $ride->fuel_per_seat),
+                    'completed_at' => now(),
+                ],
+            ));
+            $ride->update(['status' => RideStatus::Completed]);
+
+            return $trips;
+        });
+    }
+
+    private function ensure(bool $condition, string $message): void
+    {
+        if (! $condition) {
+            throw new RideRuleViolation($message);
+        }
+    }
+
+    /** Runs $fn inside a transaction with this ride's row locked and freshly loaded. */
+    private function locked(callable $fn): mixed
+    {
+        $result = DB::transaction(fn () => $fn(static::lockForUpdate()->findOrFail($this->id)));
+        $this->refresh();
+
+        return $result;
     }
 }

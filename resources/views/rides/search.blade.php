@@ -31,7 +31,7 @@
                 <p class="px-1 text-sm font-medium text-slate-500">{{ $rides->count() }} {{ Str::plural('ride', $rides->count()) }} found</p>
                 <div class="space-y-3">
                     @forelse ($rides as $ride)
-                        @include('rides._card', ['pickupKm' => $ride->pickup_km])
+                        @include('rides._card', ['pickupKm' => $ride->pickup_km, 'pinQuery' => ['lat' => $lat, 'lng' => $lng]])
                     @empty
                         <div class="card p-6 text-center text-sm text-slate-500">
                             <p class="font-semibold text-slate-900">No rides match yet</p>
@@ -44,7 +44,7 @@
 
         <div>
             <x-pin-map editable lat-input="search_lat" lng-input="search_lng" :circle-km="config('rideshare.match_radius_km')"
-                :markers="$rides->map(fn ($r) => ['lat' => $r->lat, 'lng' => $r->lng, 'label' => $r->departure_at->format('H:i').' · '.$r->driver->name, 'url' => route('rides.show', $r)])->values()->all()"
+                :markers="$rides->map(fn ($r) => ['lat' => $r->lat, 'lng' => $r->lng, 'label' => $r->departure_at->format('H:i').' · '.$r->driver->name, 'url' => route('rides.show', [$r, 'lat' => $lat, 'lng' => $lng])])->values()->all()"
                 height="h-80 lg:h-[calc(100vh-8rem)] lg:min-h-[32rem]" class="lg:sticky lg:top-24" />
         </div>
     </div>

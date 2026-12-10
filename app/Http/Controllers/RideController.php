@@ -50,6 +50,8 @@ class RideController extends Controller
             'isDriver' => $viewer->id === $ride->driver_id,
             'myRequest' => $ride->requests->where('passenger_id', $viewer->id)->sortByDesc('id')->first(),
             'co2PerPassenger' => Impact::co2SavedKg($ride->vehicle->type, $ride->distance_km),
+            'pickupLat' => $request->query('lat', $viewer->home_lat),
+            'pickupLng' => $request->query('lng', $viewer->home_lng),
         ]);
     }
 }

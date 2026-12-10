@@ -5,6 +5,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DriverApplicationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RideController;
+use App\Http\Controllers\RideLifecycleController;
+use App\Http\Controllers\RideRequestController;
 use App\Http\Controllers\RideSearchController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +29,14 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
         Route::get('/my/rides', [RideController::class, 'mine'])->name('rides.mine');
     });
     Route::get('/rides/{ride}', [RideController::class, 'show'])->whereNumber('ride')->name('rides.show');
+    Route::post('/rides/{ride}/requests', [RideRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
+    Route::get('/my/requests', [RideRequestController::class, 'mine'])->name('requests.mine');
+    Route::post('/requests/{rideRequest}/accept', [RideRequestController::class, 'accept'])->name('requests.accept');
+    Route::post('/requests/{rideRequest}/reject', [RideRequestController::class, 'reject'])->name('requests.reject');
+    Route::post('/requests/{rideRequest}/cancel', [RideRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::post('/rides/{ride}/start', [RideLifecycleController::class, 'start'])->name('rides.start');
+    Route::post('/rides/{ride}/complete', [RideLifecycleController::class, 'complete'])->name('rides.complete');
+    Route::post('/rides/{ride}/cancel', [RideLifecycleController::class, 'cancel'])->name('rides.cancel');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::view('/', 'dashboard')->name('index');

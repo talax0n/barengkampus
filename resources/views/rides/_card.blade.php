@@ -1,5 +1,5 @@
 {{-- One ride as a list row. Expects $ride; optional $pickupKm. --}}
-<a href="{{ route('rides.show', $ride) }}" class="card flex items-center gap-4 p-4 transition hover:border-brand-300 hover:shadow-sm">
+<a href="{{ route('rides.show', [$ride, ...($pinQuery ?? [])]) }}" class="card flex items-center gap-4 p-4 transition hover:border-brand-300 hover:shadow-sm">
     <div class="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-slate-50 text-center">
         <span class="text-base font-bold leading-none text-slate-900">{{ $ride->departure_at->format('H:i') }}</span>
         <span class="text-[11px] text-slate-500">{{ $ride->departure_at->format('D j') }}</span>
