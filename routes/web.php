@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DriverApplicationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RideController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,8 +21,11 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
     Route::get('/documents/{type}/{id}', [DocumentController::class, 'show'])->whereIn('type', ['sim', 'ktm', 'stnk'])->whereNumber('id')->name('documents.show');
 
     Route::middleware('driver')->group(function () {
-        Route::view('/rides/create', 'dashboard')->name('rides.create');
+        Route::get('/rides/create', [RideController::class, 'create'])->name('rides.create');
+        Route::post('/rides', [RideController::class, 'store'])->name('rides.store');
+        Route::get('/my/rides', [RideController::class, 'mine'])->name('rides.mine');
     });
+    Route::get('/rides/{ride}', [RideController::class, 'show'])->whereNumber('ride')->name('rides.show');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::view('/', 'dashboard')->name('index');
