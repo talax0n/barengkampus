@@ -17,10 +17,10 @@ function initPinMap(el) {
         ? [parseFloat(latInput.value), parseFloat(lngInput.value)]
         : (el.dataset.lat ? [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)] : null);
 
-    const map = L.map(el, { scrollWheelZoom: false, zoomControl: true }).setView(start ?? [campus.lat, campus.lng], start ? 13 : 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    const map = L.map(el, { scrollWheelZoom: false, zoomControl: true }).setView(start ?? [campus.lat, campus.lng], start ? 14 : 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
     L.marker([campus.lat, campus.lng], { icon: pinIcon('#0f172a', 'C'), title: campus.name })
@@ -56,8 +56,8 @@ function initPinMap(el) {
         bounds.push([m.lat, m.lng]);
     });
 
-    if (bounds.length > 1 && el.dataset.fit !== '0') map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
-    if (circle && el.dataset.fit !== '0') map.fitBounds(circle.getBounds().extend([campus.lat, campus.lng]), { padding: [30, 30] });
+    if (bounds.length > 1 && el.dataset.fit !== '0') map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false });
+    if (circle && el.dataset.fit !== '0') map.fitBounds(circle.getBounds().extend([campus.lat, campus.lng]), { padding: [30, 30], animate: false });
 
     el.closest('[data-pin-map-root]')?.querySelector('[data-locate]')?.addEventListener('click', () => {
         navigator.geolocation?.getCurrentPosition((p) => {

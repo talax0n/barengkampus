@@ -48,7 +48,8 @@
                     <p class="label">Your pickup pin</p>
                     <input type="hidden" id="pickup_lat" name="lat" value="{{ old('lat', $pickupLat) }}">
                     <input type="hidden" id="pickup_lng" name="lng" value="{{ old('lng', $pickupLng) }}">
-                    <x-pin-map editable lat-input="pickup_lat" lng-input="pickup_lng" :circle-km="null" height="h-48" />
+                    <x-pin-map editable lat-input="pickup_lat" lng-input="pickup_lng" :fit="false" height="h-56"
+                        :markers="[['lat' => $ride->lat, 'lng' => $ride->lng, 'label' => 'Ride starts here']]" />
                     <p class="mt-1 text-xs text-slate-500">Must be within {{ config('rideshare.match_radius_km') }} km of the ride's pin.</p>
                     <x-input-error :messages="$errors->get('lat')" />
                 </div>

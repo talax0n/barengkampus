@@ -18,3 +18,4 @@
     .page-title { @apply text-2xl font-bold tracking-tight text-slate-900; }
 }
 [x-cloak] { display: none !important; }
+.leaflet-tile-pane { filter: saturate(0.35) brightness(1.05) contrast(0.95); }
