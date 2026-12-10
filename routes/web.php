@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DriverApplicationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -9,8 +13,22 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
     Route::view('/dashboard', 'dashboard')->name('dashboard');
     Route::view('/rides/search', 'dashboard')->name('rides.search');
 
+    Route::get('/driver/apply', [DriverApplicationController::class, 'create'])->name('driver.apply');
+    Route::post('/driver/apply', [DriverApplicationController::class, 'store']);
+    Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+    Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+    Route::get('/documents/{type}/{id}', [DocumentController::class, 'show'])->whereIn('type', ['sim', 'ktm', 'stnk'])->whereNumber('id')->name('documents.show');
+
+    Route::middleware('driver')->group(function () {
+        Route::view('/rides/create', 'dashboard')->name('rides.create');
+    });
+
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::view('/', 'dashboard')->name('index');
+        Route::get('/drivers', [Admin\DriverReviewController::class, 'index'])->name('drivers.index');
+        Route::post('/drivers/{profile}/decide', [Admin\DriverReviewController::class, 'decide'])->name('drivers.decide');
+        Route::get('/vehicles', [Admin\VehicleReviewController::class, 'index'])->name('vehicles.index');
+        Route::post('/vehicles/{vehicle}/decide', [Admin\VehicleReviewController::class, 'decide'])->name('vehicles.decide');
     });
 });
 

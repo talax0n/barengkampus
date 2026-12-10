@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'driver' => \App\Http\Middleware\EnsureApprovedDriver::class,
             'not-suspended' => \App\Http\Middleware\EnsureNotSuspended::class,
         ]);
     })
