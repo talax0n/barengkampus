@@ -5,6 +5,7 @@ use App\Http\Controllers\BlockController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DriverApplicationController;
 use App\Http\Controllers\ImpactController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
@@ -48,6 +49,8 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
     Route::post('/rides/{ride}/complete', [RideLifecycleController::class, 'complete'])->name('rides.complete');
     Route::post('/rides/{ride}/cancel', [RideLifecycleController::class, 'cancel'])->name('rides.cancel');
 
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/my/trips', [TripController::class, 'index'])->name('trips.mine');
     Route::post('/trips/{trip}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
     Route::get('/users/{user}/report', [ReportController::class, 'create'])->name('reports.create');

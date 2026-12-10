@@ -4,6 +4,9 @@ namespace App\Models;
 
 use App\Enums\Direction;
 use App\Exceptions\RideRuleViolation;
+use App\Notifications\RequestDecided;
+use App\Notifications\RideCancelled;
+use App\Notifications\RideRequested;
 use App\Support\Geo;
 use App\Support\Impact;
 use Illuminate\Support\Collection;
@@ -81,7 +84,7 @@ class Ride extends Model
 
     public function requestSeat(User $passenger, float $lat, float $lng, ?string $note): RideRequest
     {
-        return $this->locked(function (Ride $ride) use ($passenger, $lat, $lng, $note) {
+        $request = $this->locked(function (Ride $ride) use ($passenger, $lat, $lng, $note) {
             $ride->ensure($passenger->id !== $ride->driver_id, 'You cannot request a seat on your own ride.');
             $ride->ensure($ride->status === RideStatus::Open, 'This ride is not taking requests.');
             $ride->ensure($ride->departure_at->isFuture(), 'This ride has already left.');
@@ -100,11 +103,14 @@ class Ride extends Model
                 'note' => $note,
             ]);
         });
+        $this->driver->notify(new RideRequested($request));
+
+        return $request;
     }
 
     public function accept(RideRequest $request): void
     {
-        $this->locked(function (Ride $ride) use ($request) {
+        $decided = $this->locked(function (Ride $ride) use ($request) {
             $request = $ride->requests()->lockForUpdate()->findOrFail($request->id);
             $ride->ensure($request->status === RequestStatus::Pending, 'This request is no longer pending.');
             $ride->ensure($ride->status === RideStatus::Open && $ride->seatsLeft() > 0, 'No seats left on this ride.');
@@ -112,16 +118,22 @@ class Ride extends Model
             if ($ride->seatsLeft() === 0) {
                 $ride->update(['status' => RideStatus::Full]);
             }
+
+            return $request;
         });
+        $decided->passenger->notify(new RequestDecided($decided));
     }
 
     public function reject(RideRequest $request): void
     {
-        $this->locked(function (Ride $ride) use ($request) {
+        $decided = $this->locked(function (Ride $ride) use ($request) {
             $request = $ride->requests()->lockForUpdate()->findOrFail($request->id);
             $ride->ensure($request->status === RequestStatus::Pending, 'This request is no longer pending.');
             $request->update(['status' => RequestStatus::Rejected]);
+
+            return $request;
         });
+        $decided->passenger->notify(new RequestDecided($decided));
     }
 
     public function cancelRequest(RideRequest $request): void
@@ -140,7 +152,7 @@ class Ride extends Model
     /** @return Collection<int, RideRequest> requests that were cancelled by this */
     public function cancel(): Collection
     {
-        return $this->locked(function (Ride $ride) {
+        $affected = $this->locked(function (Ride $ride) {
             $ride->ensure(in_array($ride->status, [RideStatus::Open, RideStatus::Full], true), 'Only rides that have not started can be cancelled.');
             $affected = $ride->requests()->whereIn('status', [RequestStatus::Pending, RequestStatus::Accepted])->get();
             $ride->requests()->whereIn('id', $affected->pluck('id'))->update(['status' => RequestStatus::Cancelled]);
@@ -148,6 +160,9 @@ class Ride extends Model
 
             return $affected;
         });
+        $affected->each(fn (RideRequest $r) => $r->passenger->notify(new RideCancelled($this)));
+
+        return $affected;
     }
 
     public function start(): void
