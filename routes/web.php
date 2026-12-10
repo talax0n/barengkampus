@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DriverApplicationController;
+use App\Http\Controllers\ImpactController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RideController;
 use App\Http\Controllers\RideLifecycleController;
@@ -11,10 +12,11 @@ use App\Http\Controllers\RideSearchController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', [ImpactController::class, 'landing'])->name('home');
+Route::get('/impact', [ImpactController::class, 'index'])->name('impact');
 
 Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', [ImpactController::class, 'dashboard'])->name('dashboard');
     Route::get('/rides/search', RideSearchController::class)->name('rides.search');
 
     Route::get('/driver/apply', [DriverApplicationController::class, 'create'])->name('driver.apply');
@@ -39,7 +41,7 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
     Route::post('/rides/{ride}/cancel', [RideLifecycleController::class, 'cancel'])->name('rides.cancel');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/', 'dashboard')->name('index');
+        Route::get('/', [ImpactController::class, 'admin'])->name('index');
         Route::get('/drivers', [Admin\DriverReviewController::class, 'index'])->name('drivers.index');
         Route::post('/drivers/{profile}/decide', [Admin\DriverReviewController::class, 'decide'])->name('drivers.decide');
         Route::get('/vehicles', [Admin\VehicleReviewController::class, 'index'])->name('vehicles.index');

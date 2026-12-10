@@ -11,7 +11,7 @@
 </head>
 <body>
     <div class="min-h-screen">
-        @include('layouts.navigation')
+        @auth @include('layouts.navigation') @else @include('layouts.public-nav') @endauth
 
         @isset($header)
             <header class="border-b border-slate-200 bg-white">
