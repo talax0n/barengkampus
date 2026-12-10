@@ -11,10 +11,24 @@ return new class extends Migration
      */
     public function up(): void
     {
+        Schema::create('faculties', function (Blueprint $table) {
+            $table->id();
+            $table->string('name')->unique();
+            $table->timestamps();
+        });
+
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->string('nim', 20)->unique();
+            $table->foreignId('faculty_id')->constrained();
+            $table->string('gender', 10);
+            $table->string('phone', 20);
+            $table->string('role', 10)->default('student');
+            $table->decimal('home_lat', 10, 7)->nullable();
+            $table->decimal('home_lng', 10, 7)->nullable();
+            $table->timestamp('suspended_at')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
@@ -43,6 +57,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('users');
+        Schema::dropIfExists('faculties');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
     }
