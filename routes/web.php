@@ -1,14 +1,18 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DriverApplicationController;
 use App\Http\Controllers\ImpactController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RideController;
 use App\Http\Controllers\RideLifecycleController;
 use App\Http\Controllers\RideRequestController;
 use App\Http\Controllers\RideSearchController;
+use App\Http\Controllers\TripController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,12 +44,28 @@ Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
     Route::post('/rides/{ride}/complete', [RideLifecycleController::class, 'complete'])->name('rides.complete');
     Route::post('/rides/{ride}/cancel', [RideLifecycleController::class, 'cancel'])->name('rides.cancel');
 
+    Route::get('/my/trips', [TripController::class, 'index'])->name('trips.mine');
+    Route::post('/trips/{trip}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::get('/users/{user}/report', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('/users/{user}/reports', [ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
+    Route::post('/users/{user}/block', [BlockController::class, 'store'])->name('blocks.store');
+    Route::delete('/users/{user}/block', [BlockController::class, 'destroy'])->name('blocks.destroy');
+
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [ImpactController::class, 'admin'])->name('index');
         Route::get('/drivers', [Admin\DriverReviewController::class, 'index'])->name('drivers.index');
         Route::post('/drivers/{profile}/decide', [Admin\DriverReviewController::class, 'decide'])->name('drivers.decide');
         Route::get('/vehicles', [Admin\VehicleReviewController::class, 'index'])->name('vehicles.index');
         Route::post('/vehicles/{vehicle}/decide', [Admin\VehicleReviewController::class, 'decide'])->name('vehicles.decide');
+        Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
+        Route::post('/reports/{report}/decide', [Admin\ReportController::class, 'decide'])->name('reports.decide');
+        Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::post('/users/{user}/suspend', [Admin\UserController::class, 'suspend'])->name('users.suspend');
+        Route::post('/users/{user}/unsuspend', [Admin\UserController::class, 'unsuspend'])->name('users.unsuspend');
+        Route::post('/users/{user}/gender', [Admin\UserController::class, 'gender'])->name('users.gender');
+        Route::get('/faculties', [Admin\FacultyController::class, 'index'])->name('faculties.index');
+        Route::post('/faculties', [Admin\FacultyController::class, 'store'])->name('faculties.store');
+        Route::patch('/faculties/{faculty}', [Admin\FacultyController::class, 'update'])->name('faculties.update');
     });
 });
 
