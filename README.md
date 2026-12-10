@@ -1,58 +1,76 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BarengKampus
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Campus ride-sharing for BINUS University Alam Sutera. Students who commute the same way share a motorbike or car seat and split fuel. The app verifies students, supports women-only rides, and measures CO₂ and money saved.
 
-## About Laravel
+Built with Laravel 13, MySQL 8, Blade, Tailwind CSS, Alpine.js, Leaflet (OpenStreetMap) and Chart.js.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## SDGs
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| SDG | How |
+|---|---|
+| 11.2 Sustainable transport | Fewer single-rider trips to campus, less congestion at the gate and parking |
+| 13.2 Climate action | Every completed shared trip records the CO₂ of the solo trip it replaced |
+| 5 Gender equality | Women-only rides, offered by female drivers, visible only to female students |
+| 3.6 Road safety | Campus-email accounts, admin-verified SIM/KTM/STNK, ratings, reports, blocks |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Features
 
-## Learning Laravel
+- Registration limited to `@binus.ac.id` emails, with NIM, faculty, gender and WhatsApp number.
+- Driver application with SIM and KTM uploads. Each vehicle's STNK is checked by an admin.
+- Offer a ride by dropping a pin. Campus is always the other end. The fuel share is capped at Rp 500/km (motorbike) or Rp 1,000/km (car) per seat.
+- Recurring weekly rides, posted 7 days ahead by a nightly scheduled command.
+- Search finds rides whose pin is within 2 km of yours and that leave within ±30 minutes.
+- Seat requests, accept/decline, start/complete, with a row-locked guard against overbooking.
+- WhatsApp contact unlocks only after a request is accepted.
+- Ratings, reports, blocks, and admin moderation (suspend, gender correction, faculties).
+- In-app notifications.
+- Public impact page with weekly CO₂ chart and faculty leaderboard.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Run locally
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Requirements: PHP 8.3+, Composer, Node 20+, MySQL 8.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install && npm run build
+cp .env.example .env
+php artisan key:generate
+# create databases barengkampus and barengkampus_test in MySQL, then:
+php artisan migrate --seed
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open http://localhost:8000.
 
-## Contributing
+### Demo accounts
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+All use the password `password`.
 
-## Code of Conduct
+| Email | Role |
+|---|---|
+| `admin@binus.ac.id` | Admin |
+| `driver@binus.ac.id` | Approved female driver (Serpong, motorbike) |
+| `passenger@binus.ac.id` | Female passenger living in Serpong |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Try: log in as the passenger, open **Find a ride**, set the time to tomorrow 07:00, and request Dinda's 06:45 ride.
 
-## Security Vulnerabilities
+### Tests
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan test
+```
 
-## License
+Tests run against the MySQL database `barengkampus_test` because ride search uses `ST_Distance_Sphere`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Configuration
+
+| Setting | Where | Default |
+|---|---|---|
+| Campus name, location, email domain | `.env` `CAMPUS_*` | BINUS Alam Sutera, -6.2236284, 106.6492196, `binus.ac.id` |
+| Match radius, time window, fuel rates, CO₂ factors, ojol fare | `config/rideshare.php` | 2 km, 30 min, 500/1000 Rp/km, 0.10/0.20 kg/km, Rp 10,000 + 2,500/km |
+
+## Project docs
+
+- Design: `docs/superpowers/specs/2026-12-11-barengkampus-design.md`
+- Build plan: `docs/superpowers/plans/2026-12-11-barengkampus.md`
+- Deployment: `docs/DEPLOY.md`
