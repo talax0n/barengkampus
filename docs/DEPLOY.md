@@ -37,6 +37,37 @@ The assignment requires the project to be hosted. Any host works if it provides:
    ```
    Check with `php artisan schedule:list`. It should list `rides:generate` daily at 00:10.
 
+## Option C: Docker Compose on your own machine (live: https://webprog.theola.dev)
+
+`Dockerfile` + `compose.prod.yml` run MySQL 8.4, the app (nginx + PHP-FPM 8.4) and a scheduler container (`schedule:work`). Migrations and config caching run automatically when the app container starts. The production instance runs on the `omarchy` machine under rootless Docker, exposed through a Cloudflare Tunnel.
+
+First setup:
+
+```bash
+git clone https://github.com/talax0n/barengkampus.git && cd barengkampus
+cp .env.example .env.production   # set APP_KEY, APP_URL, DB_PASSWORD, DB_ROOT_PASSWORD, APP_ENV=production, APP_DEBUG=false, LOG_CHANNEL=stderr, SESSION_SECURE_COOKIE=true
+docker compose -f compose.prod.yml --env-file .env.production up -d --build
+docker compose -f compose.prod.yml --env-file .env.production exec app php artisan db:seed --force
+```
+
+The app listens on `127.0.0.1:8091` (`APP_PORT`). Public HTTPS comes from a Cloudflare Tunnel:
+
+```bash
+cloudflared tunnel create webprog
+# ~/.cloudflared/webprog.yml: ingress webprog.theola.dev -> http://localhost:8091
+cloudflared --config ~/.cloudflared/webprog.yml tunnel route dns <tunnel-id> webprog.theola.dev
+systemctl --user enable --now webprog-tunnel.service   # runs: cloudflared --config ~/.cloudflared/webprog.yml tunnel run
+```
+
+Update after pushing to GitHub:
+
+```bash
+cd ~/Projects/barengkampus && git pull
+docker compose -f compose.prod.yml --env-file .env.production up -d --build
+```
+
+Logs: `docker compose -f compose.prod.yml --env-file .env.production logs -f app`. Database data lives in the `mysql-data` volume.
+
 ## Option B: Vercel
 
 Vercel has no MySQL, so use an external MySQL 8 database (for example Aiven's free plan). Uploaded documents are stored in MySQL, so no disk is needed.

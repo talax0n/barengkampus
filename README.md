@@ -1,6 +1,6 @@
 # BarengKampus
 
-**Campus ride-sharing for BINUS University Alam Sutera.** Students who commute the same way share a motorbike or car seat and split the fuel. Every account is a verified campus email, drivers are checked by admins, women can ride women-only, and every shared trip records the CO₂ and money it saved.
+**Campus ride-sharing for BINUS University Alam Sutera.** Live at **https://webprog.theola.dev**. Students who commute the same way share a motorbike or car seat and split the fuel. Every account is a verified campus email, drivers are checked by admins, women can ride women-only, and every shared trip records the CO₂ and money it saved.
 
 ![Landing page](docs/screenshots/landing.png)
 
@@ -177,9 +177,10 @@ docs/          Design spec, build plan, deployment guide, screenshots
 
 ## Deployment
 
-See [docs/DEPLOY.md](docs/DEPLOY.md). Two options are prepared:
+See [docs/DEPLOY.md](docs/DEPLOY.md). Three options are prepared:
 
 - **Any PHP host or VPS** with PHP 8.3+, MySQL 8, HTTPS and a cron entry for `php artisan schedule:run`.
+- **Docker Compose** (`compose.prod.yml`): MySQL 8.4 + app + scheduler. This is how https://webprog.theola.dev runs, behind a Cloudflare Tunnel.
 - **Vercel** using the community PHP runtime (`vercel.json`, `api/`), with an external MySQL 8 database and Vercel Cron for the nightly ride generation.
 
 ## Known limitations
