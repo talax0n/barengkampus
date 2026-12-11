@@ -6,9 +6,8 @@ The assignment requires the project to be hosted. Any host works if it provides:
 - MySQL 8
 - HTTPS
 - A cron entry (or scheduler) that runs every minute
-- Persistent disk for `storage/app/private` (uploaded documents)
 
-## Steps
+## Option A: PHP host or VPS
 
 1. Create a MySQL database and user.
 2. Upload the code (git clone or zip). Point the web root to `public/`.
@@ -37,6 +36,18 @@ The assignment requires the project to be hosted. Any host works if it provides:
    * * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
    ```
    Check with `php artisan schedule:list`. It should list `rides:generate` daily at 00:10.
+
+## Option B: Vercel
+
+Vercel has no MySQL, so use an external MySQL 8 database (for example Aiven's free plan). Uploaded documents are stored in MySQL, so no disk is needed.
+
+1. Create the MySQL database. If it requires TLS with a private CA (Aiven does), save the CA as `storage/ca.pem` and set `MYSQL_ATTR_SSL_CA=/var/task/user/storage/ca.pem`.
+2. From your machine, with `.env` pointing at that database, run `php artisan migrate --force --seed`.
+3. Set the environment variables in Vercel (`vercel env add`): `APP_KEY`, `APP_URL`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `CRON_SECRET`, and the `CAMPUS_*` values. `vercel.json` already sets the serverless paths, logging, session and cache drivers.
+4. Deploy: `vercel --prod`.
+5. Vercel Cron calls `/api/cron.php` daily at 17:10 UTC (00:10 WIB) to post recurring rides. It checks `CRON_SECRET`.
+
+Limit: Vercel rejects request bodies over 4.5 MB, so each document upload is capped at 1.2 MB.
 
 ## Verify
 
