@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\LiveVersion;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], fn () => LiveVersion::touch());
+        $this->app->terminating(fn () => LiveVersion::flush());
     }
 }

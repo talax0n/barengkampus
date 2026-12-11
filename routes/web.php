@@ -16,12 +16,14 @@ use App\Http\Controllers\RideScheduleController;
 use App\Http\Controllers\RideSearchController;
 use App\Http\Controllers\TripController;
 use App\Http\Controllers\VehicleController;
+use App\Support\LiveVersion;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ImpactController::class, 'landing'])->name('home');
 Route::get('/impact', [ImpactController::class, 'index'])->name('impact');
 
 Route::middleware(['auth', 'verified', 'not-suspended'])->group(function () {
+    Route::get('/live', fn () => ['v' => LiveVersion::current()])->name('live');
     Route::get('/dashboard', [ImpactController::class, 'dashboard'])->name('dashboard');
     Route::get('/rides/search', RideSearchController::class)->name('rides.search');
 

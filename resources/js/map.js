@@ -14,7 +14,7 @@ const pinIcon = (color, label = '') => L.divIcon({
     html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};border:3px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.35);display:grid;place-items:center"><span style="transform:rotate(45deg);color:#fff;font:700 11px 'Plus Jakarta Sans',sans-serif">${label}</span></div>`,
 });
 
-function initPinMap(el) {
+export function initPinMap(el) {
     const campus = JSON.parse(el.dataset.campus);
     const editable = el.dataset.editable === '1';
     const latInput = el.dataset.latInput ? document.getElementById(el.dataset.latInput) : null;

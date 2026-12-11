@@ -12,4 +12,5 @@ require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $status = $app->make(Kernel::class)->call('rides:generate');
 echo $app->make(Kernel::class)->output();
+$app->terminate(); // flushes the live-version token so open pages see new rides
 http_response_code($status === 0 ? 200 : 500);
