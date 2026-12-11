@@ -1,0 +1,48 @@
+# Self-hosted production: MySQL 8.4 + app (nginx/php-fpm) + scheduler.
+# Usage: cp .env.example .env.production (fill it in), then
+#   docker compose -f compose.prod.yml --env-file .env.production up -d --build
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      retries: 30
+
+  app:
+    build: .
+    image: barengkampus:latest
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DB_HOST: mysql
+      AUTORUN_ENABLED: "true" # migrate --force + config/route/view cache on start
+    ports:
+      - "127.0.0.1:${APP_PORT:-8091}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  scheduler:
+    image: barengkampus:latest
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DB_HOST: mysql
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  mysql-data:
